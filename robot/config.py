@@ -45,7 +45,11 @@ SERVO_CENTER = 90        # TCP_Control.py:42-44 (all servos start at 90)
 PAN_MIN = 0              # TCP_Control.py:364
 PAN_MAX = 180            # TCP_Control.py:353
 TILT_MIN = 45            # TCP_Control.py:341 (Yahboom never tilts below 45)
-TILT_MAX = 180           # TCP_Control.py:330
+TILT_MAX = 135           # new FPV bracket: beyond 45..135 the servo pushes against the bracket
+# The new 2-axis FPV bracket mounts the tilt servo the other way round. True = the servo gets
+# (180 - angle). All tilt values in the code / API / apps stay "logical" (45 = down, 135 = up);
+# only the angle sent to the pin is mirrored (shared.tilt_servo_angle). 90 stays 90.
+TILT_REVERSED = True
 FRONT_MIN = 0            # TCP_Control.py:369-373
 FRONT_MAX = 180
 
@@ -56,7 +60,7 @@ PAN_CENTER = 90
 PAN_LEFT = 180           # camera looks left
 TILT_DOWN = 45           # camera looks down (= TILT_MIN)
 TILT_LEVEL = 90
-TILT_UP = 180            # camera looks up (= TILT_MAX)
+TILT_UP = 135            # camera looks up (= TILT_MAX)
 FRONT_LEFT = 0           # ultrasonic points left (Yahboom's TCP_Control.py:369 says 180; wrong on this build)
 FRONT_CENTER = 90
 FRONT_RIGHT = 180        # ultrasonic points right

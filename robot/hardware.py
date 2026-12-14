@@ -136,7 +136,8 @@ class RealRobot(object):
         pan = shared.clamp_pan(pan)
         tilt = shared.clamp_tilt(tilt)
         self._move_servo(config.SERVO_PAN, pan, wait)
-        self._move_servo(config.SERVO_TILT, tilt, wait)
+        # Pin gets the physical angle (mirrored if TILT_REVERSED); caller keeps the logical one.
+        self._move_servo(config.SERVO_TILT, shared.tilt_servo_angle(tilt), wait)
         return pan, tilt
 
     def set_front_servo(self, angle, wait=True):

@@ -16,6 +16,7 @@ class FakeRobot(object):
         self.speed = 0
         self.pan = config.SERVO_CENTER
         self.tilt = config.SERVO_CENTER
+        self.tilt_servo = shared.tilt_servo_angle(self.tilt)  # what RealRobot would send to the pin
         self.front = config.SERVO_CENTER
         self.led = (0, 0, 0)
         self.buzzing = False
@@ -53,9 +54,10 @@ class FakeRobot(object):
     def set_camera(self, pan, tilt, wait=True):
         self.pan = shared.clamp_pan(pan)
         self.tilt = shared.clamp_tilt(tilt)
+        self.tilt_servo = shared.tilt_servo_angle(self.tilt)
         self._moved(("pan", "tilt"), wait)
         self.calls.append("set_camera")
-        print("[FAKE] camera pan=%s tilt=%s" % (self.pan, self.tilt))
+        print("[FAKE] camera pan=%s tilt=%s (servo %s)" % (self.pan, self.tilt, self.tilt_servo))
         return self.pan, self.tilt
 
     def set_front_servo(self, angle, wait=True):

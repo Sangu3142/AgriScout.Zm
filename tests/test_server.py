@@ -82,6 +82,20 @@ def test_camera(client, robot):
     assert r.get_json() == {"ok": True, "pan": 120, "tilt": 45}
 
 
+def test_camera_tilt_reversed_and_clamped(client, robot):
+    # API reports the logical angle; only the angle sent to the servo is mirrored.
+    r = post(client, "/api/camera", {"tilt": 170})
+    assert r.get_json()["tilt"] == 135          # clamped to TILT_MAX
+    assert (robot.tilt, robot.tilt_servo) == (135, 45)
+    r = post(client, "/api/camera", {"tilt": 90})
+    assert r.get_json()["tilt"] == 90
+    assert robot.tilt_servo == 90               # centre stays centre
+    status = client.get("/api/status").get_json()
+    assert status["tilt"] == 90
+    cfg = client.get("/api/config").get_json()
+    assert cfg["limits"]["tilt"] == [45, 135]   # sliders get the new range
+
+
 def test_front_servo(client, robot):
     r = post(client, "/api/front_servo", {"angle": config.FRONT_LEFT})
     assert r.get_json() == {"ok": True, "angle": config.FRONT_LEFT}

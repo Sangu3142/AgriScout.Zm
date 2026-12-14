@@ -48,6 +48,16 @@ def clamp_tilt(angle):
     return clamp(angle, config.TILT_MIN, config.TILT_MAX)
 
 
+def tilt_servo_angle(angle):
+    """Logical tilt (what the apps show and the API reports) -> angle sent to the tilt servo pin.
+    Clamp first, then mirror if the servo is mounted reversed (config.TILT_REVERSED).
+    45..135 is symmetric around 90, so the mirrored angle stays in range and 90 stays 90."""
+    angle = clamp_tilt(angle)
+    if config.TILT_REVERSED:
+        return 180 - angle
+    return angle
+
+
 def clamp_front(angle):
     return clamp(angle, config.FRONT_MIN, config.FRONT_MAX)
 
