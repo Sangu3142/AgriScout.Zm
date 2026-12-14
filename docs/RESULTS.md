@@ -1,13 +1,29 @@
 ﻿# AgriScout.Zm model results
 
+## Model versions
+
+| Version | Status | Weights |
+|---|---|---|
+| v7 | Latest model, retrained with outdoor photos | **v7 weights are not published.** |
+| v6 | Model in this repo (`models/plant_model.onnx`) | Published |
+
+The results below are for v7 unless marked as v6.
+
 ## Model
 
 - **Architecture:** MobileNetV2, fine-tuned with transfer learning in PyTorch (Google Colab, T4 GPU)
-- **Deployment:** exported to ONNX and run offline on the laptop
+- **Deployment:** exported to ONNX and run offline with OpenCV `cv2.dnn`
 - **Input:** one photo from the robot's camera
 - **Output:** one of five classes, with a confidence score. Below 60% confidence the app shows "Not sure" instead of a label.
 
 ## Classes and training data
+
+Classes: background (no produce), pepper_fresh, pepper_spoiled, tomato_fresh, tomato_spoiled.
+
+v7 was trained on about **11,165 photos** taken and labelled by the team, including about
+**2,000 outdoor photos** (grass, sunlight). The training photos are not published.
+
+### v6 (published model)
 
 | Class | Training photos |
 |---|---|
@@ -18,30 +34,30 @@
 | tomato_spoiled | 1,333 |
 | **Total** | **9,158** |
 
-All photos were taken by the team with the robot's own camera, against our demo backdrop and lamp.
+All v6 photos were taken by the team with the robot's own camera, against our demo backdrop and lamp.
 
 ## Test results
 
-The final model was evaluated on a **held-out test set of 522 photos** that were never used in training.
-
-| Metric | Result |
+| Test set | v7 result |
 |---|---|
-| Overall accuracy | **98.9%** |
+| Held-out indoor test set (never used in training) | **98.7% (515/522)** |
+| Separate outdoor test set | **89% (134/150)** |
+
+Version 6 (the published model) scored 98.9% on the same indoor test set, but outdoors it was
+often confidently wrong on spoiled tomatoes.
 
 ## How we improved the model
 
-We trained and compared six model versions. After each version we read the confusion matrix
+We trained and compared seven model versions. After each version we read the confusion matrix
 (which classes get mixed up), took targeted new photos of the weak classes, and retrained.
 For example, a shrivelled tomato was being mistaken for a spoiled pepper, so we added
 ~350 more spoiled-tomato photos covering shrivelled, soft and mouldy fruit from all sides.
 
 ## Limitations
 
-- Tested indoors only, with a fixed backdrop and lamp. Accuracy on real farms, in sunlight
-  and with cluttered backgrounds, is not yet measured.
-- Only tomatoes and peppers so far.
-- Some background photos were occasionally mistaken for fresh tomatoes in training
-  validation; this is a known area to improve with more varied background photos.
+- Tested indoors and on a garden lawn, not yet on a working farm.
+- Only two crops so far: tomatoes and peppers.
+- Seen in v6: some background photos were classified as fresh tomato. Not yet re-checked for v7.
 
 ## Reproduce
 
