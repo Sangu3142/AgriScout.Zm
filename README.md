@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/agriscout_banner.png" alt="AgriScout.Zm: an offline AI robot that spots spoiled produce and dry soil for smallholder farmers" width="100%"></p>
+
 # AgriScout.Zm — AI farm-scouting robot for smallholder farmers
 
 **An offline AI farm robot that spots spoiled produce and dry soil early, so Zambian smallholder farmers waste less food, water and money.**
