@@ -10,6 +10,7 @@ Usage:
 """
 
 import argparse
+import json
 import math
 import os
 import signal
@@ -617,9 +618,30 @@ def get_number(body, key, default=None):
 # ---------- Flask app ----------
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
+ROBOT_DIR = os.path.dirname(os.path.abspath(__file__))
+# Phone page text in English / Nyanja / Bemba (filled via tools/translations_*.py on the laptop).
+# On the Pi: deploy.ps1 copies data/translations.json next to this file.
+# In the repo (--fake on Windows): ../data/translations.json.
+TRANSLATIONS_PATHS = (os.path.join(ROBOT_DIR, "translations.json"),
+                      os.path.join(os.path.dirname(ROBOT_DIR), "data", "translations.json"))
 
 
-def create_app(controller):
+def load_translations(paths=TRANSLATIONS_PATHS):
+    """The first translation file that exists, as a dict. {} if none or broken: the page then
+    stays English. Never raises: a bad text file must never take the robot server down."""
+    for path in paths:
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, encoding="utf-8") as f:
+                table = json.load(f)
+        except (OSError, ValueError):
+            return {}
+        return table if isinstance(table, dict) else {}
+    return {}
+
+
+def create_app(controller, translations_paths=TRANSLATIONS_PATHS):
     # The phone dashboard (robot/web) is served as static files under /static, the page at /.
     app = Flask(__name__, static_folder=WEB_DIR, static_url_path="/static")
     # Flask 1.0 tells browsers to cache static files for 12 h. Then a phone would keep an old
@@ -706,6 +728,12 @@ def create_app(controller):
         b = get_number(body, "b")
         led = controller.set_led(r, g, b)
         return jsonify(ok=True, led=list(led))
+
+    @app.route("/api/translations", methods=["GET"])
+    def api_translations():
+        # Read on each request (a few KB, once per page load): a redeploy needs no restart.
+        # Not a heartbeat: only /api/status and /api/mode keep auto mode alive.
+        return jsonify(load_translations(translations_paths))
 
     @app.route("/api/status", methods=["GET"])
     def api_status():

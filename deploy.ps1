@@ -26,6 +26,11 @@ if ($LASTEXITCODE -ne 0) { throw "scp agriscout.service failed" }
 scp -r (Join-Path $robotDir "web") "agriscout:~/agriscout/robot/"
 if ($LASTEXITCODE -ne 0) { throw "scp web failed" }
 
+# Phone page text (EN / Nyanja / Bemba), read by robot_server.py's /api/translations.
+# Only copied next to the code: nothing installed, no sudo, no system files.
+scp (Join-Path $PSScriptRoot "data\translations.json") "agriscout:~/agriscout/robot/translations.json"
+if ($LASTEXITCODE -ne 0) { throw "scp translations.json failed" }
+
 ssh agriscout "cd ~/agriscout/robot && python3 -m py_compile *.py tools/*.py && echo 'py_compile OK (3.7)'"
 if ($LASTEXITCODE -ne 0) { throw "py_compile failed on the Pi" }
 

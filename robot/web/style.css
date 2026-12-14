@@ -152,6 +152,15 @@ body {
 #climate, #soil { margin: 6px 0; }
 #climate.stale, #soil.stale { color: var(--muted); }  /* stale, offline or waiting: not a reading to trust */
 
+/* language toggle (top bar) + two-line text: local phrase big, English small underneath */
+#lang { display: inline-flex; }
+#lang .lang { padding: 4px 8px; font-size: 13px; border-radius: 0; }
+#lang .lang:first-child { border-radius: 6px 0 0 6px; }
+#lang .lang:last-child { border-radius: 0 6px 6px 0; }
+#lang .lang.active { background: var(--green); border-color: var(--green); font-weight: bold; }
+.tr-main { display: block; font-size: 1.25em; font-weight: bold; }
+.tr-sub { display: block; font-size: .8em; color: var(--muted); }
+
 /* ---------- drive pad: no zoom, no scroll, no text selection, no long-press menu ---------- */
 #pad {
   display: grid;

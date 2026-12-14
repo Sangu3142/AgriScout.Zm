@@ -8,8 +8,18 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import gui  # noqa: E402
 from api_client import NO_SOIL_REASON, Soil, parse_soil  # noqa: E402
+from scout import i18n  # noqa: E402
+from scout.i18n import Text  # noqa: E402
 
 WEB_DIR = os.path.join(os.path.dirname(__file__), "..", "robot", "web")
+
+
+@pytest.fixture(autouse=True)
+def no_real_settings(monkeypatch):
+    """Tests must never read or write the real GUI settings (registry HKCU\\Software\\AgriScout)."""
+    def refuse():
+        raise AssertionError("a test tried to open the real GUI settings")
+    monkeypatch.setattr(gui, "open_settings", refuse)
 
 
 def reading(raw=600, pct=57, state="ok", age=1.3, available=True, reason=None):
@@ -74,3 +84,43 @@ def test_web_soil_words_match_desktop():
         js = f.read()
     words = ", ".join('%s: "%s"' % kv for kv in gui.SOIL_STATE_TEXT.items())
     assert "const SOIL_STATE_TEXT = { %s };" % words in js
+
+
+# ---------------------------------------------------------------- language toggle
+
+SOIL_FILLED = {"soil.ok": {"en_short": "Soil is OK", "en_detail": "OK", "ny": "NY-ok", "bem": "",
+                           "source": "test"}}  # test-only placeholder, not real Nyanja
+
+
+@pytest.fixture
+def filled(monkeypatch):
+    monkeypatch.setattr(i18n, "load", lambda path=i18n.TRANSLATIONS_PATH: SOIL_FILLED)
+
+
+def test_soil_words_match_translations_file():
+    table = i18n.load()
+    for state, word in gui.SOIL_STATE_TEXT.items():
+        assert table["soil." + state]["en_detail"] == word
+
+
+def test_soil_display_english_is_soil_text():
+    text, state = gui.soil_text(reading())
+    assert gui.soil_display(reading(), "en") == (Text(text), state)
+
+
+@pytest.mark.parametrize("lang", ["ny", "bem"])
+def test_soil_display_empty_translation_is_english(lang, no_local_translations):
+    # test table: Nyanja/Bemba empty (never the real file's current translations)
+    assert gui.soil_display(reading(), lang) == gui.soil_display(reading(), "en")
+
+
+def test_soil_display_nyanja_big_english_small(filled):
+    english = "57 % moisture · OK · raw 600 · updated 1 s ago"
+    assert gui.soil_display(reading(), "ny") == (Text("NY-ok", english), "fresh")
+    assert gui.soil_display(reading(), "bem") == (Text(english), "fresh")   # bem empty
+    assert gui.soil_display(reading(state="dry"), "ny")[0].sub == ""         # not translated
+
+
+def test_soil_display_offline_stays_english(filled):
+    s = Soil(False, reason="Uno not connected")
+    assert gui.soil_display(s, "ny") == (Text("Soil: Uno not connected"), "offline")

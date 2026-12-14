@@ -5,7 +5,7 @@ import re
 import pytest
 from markupsafe import escape
 
-from scout import card, config, db
+from scout import card, config, db, i18n
 from scout.classifier import StubClassifier
 from scout.pipeline import scan_plant
 from test_scout_pipeline import NOW, FixedClassifier, photo
@@ -275,3 +275,63 @@ def test_export_name(scan):
 ])
 def test_best_guess_text(name, conf, expected):
     assert card.best_guess_text(name, conf) == expected
+
+
+# ---------------------------------------------------------------- language toggle (scout/i18n.py)
+
+FILLED = {  # test-only placeholders, not real Nyanja
+    "result.tomato_spoiled": {"en_short": "x", "en_detail": "Spoiled tomato", "ny": "NY-spoiled",
+                              "bem": "", "source": "test"},
+    "section.what_to_do_now": {"en_short": "x", "en_detail": "Do now", "ny": "NY-do-now",
+                               "bem": "", "source": "test"},
+    "advice.tomato_spoiled.what_to_do_now": {"en_short": "x", "en_detail": "...",
+                                             "ny": "NY-remove-it", "bem": "", "source": "test"},
+    "uncertain.heading": {"en_short": "x", "en_detail": "...", "ny": "NY-not-sure",
+                          "bem": "", "source": "test"},
+}
+
+
+@pytest.fixture
+def filled(monkeypatch):
+    monkeypatch.setattr(i18n, "load", lambda path=i18n.TRANSLATIONS_PATH: FILLED)
+
+
+def test_nyanja_card_two_lines_same_colour_and_icons(scan, filled):
+    data = scan("T-02")                                      # spoiled tomato -> Remove (red)
+    en, ny = card.render_card(data, "app"), card.render_card(data, "app", lang="ny")
+    assert ('<h2><span class="tr-main">NY-spoiled</span>'
+            '<span class="tr-sub">Spoiled tomato</span></h2>') in ny
+    assert '<span class="tr-main">NY-do-now</span><span class="tr-sub">Do now</span>' in ny
+    assert '<span class="tr-main">NY-remove-it</span><span class="tr-sub">Remove from batch' in ny
+    assert "<h3>Symptoms</h3>" in ny                     # not translated yet -> English
+    assert header_status(ny) == header_status(en) == "action"
+    for icon in ("warning", "eye", "shield", "phone"):
+        assert 'class="tile tile-%s"' % icon in ny
+    assert ny.count("dot-spoiled") == en.count("dot-spoiled")
+    assert 'class="tr-main"' not in en                   # EN never shows the local phrase
+
+
+def test_bemba_empty_falls_back_to_english(scan, filled):
+    data = scan("T-02")                                      # FILLED has no bem text at all
+    assert card.render_card(data, "app", lang="bem") == card.render_card(data, "app")
+
+
+@pytest.mark.parametrize("lang", ["ny", "bem"])
+def test_empty_translations_card_identical_to_english(scan, lang, no_local_translations):
+    data = scan("T-02")
+    assert card.render_card(data, "app", lang=lang) == card.render_card(data, "app")
+
+
+def test_uncertain_card_title_translated_never_the_guess(scan, filled):
+    html = card.render_card(scan("T-03"), "app", lang="ny")  # spoiled 52 % -> uncertain
+    assert '<span class="tr-main">NY-not-sure</span>' in html
+    assert "NY-spoiled" not in html                      # the guess is never the heading
+
+
+def test_report_cards_stay_english(scan, filled, scout_db, tmp_path):
+    from scout import report
+    scan("T-02")
+    for path in report.write_cards(scout_db, str(tmp_path / "cards")):
+        with open(path, encoding="utf-8") as f:
+            html = f.read()
+        assert 'class="tr-main"' not in html and "NY-" not in html

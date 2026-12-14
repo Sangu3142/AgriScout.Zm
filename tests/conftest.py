@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 
@@ -21,3 +22,23 @@ def scout_db(tmp_path):
     path = str(tmp_path / "agriscout.db")
     db.setup(path)
     return path
+
+
+def english_only_table():
+    """The real translations.json with ny / bem / source blanked: English fields only.
+    Tests use it so they never depend on what the team has translated so far."""
+    from scout import i18n
+    with open(i18n.TRANSLATIONS_PATH, encoding="utf-8") as f:
+        table = json.load(f)
+    for entry in table.values():
+        entry["ny"] = entry["bem"] = entry["source"] = ""
+    return table
+
+
+@pytest.fixture
+def no_local_translations(monkeypatch):
+    """i18n.load() returns a table with every Nyanja / Bemba cell empty."""
+    from scout import i18n
+    table = english_only_table()
+    monkeypatch.setattr(i18n, "load", lambda path=i18n.TRANSLATIONS_PATH: table)
+    return table

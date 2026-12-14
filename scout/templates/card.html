@@ -65,6 +65,10 @@
   .unverified { display: inline-block; font-size: 13px; color: #e8c46a; border: 1px solid #6b5a28;
                 border-radius: 6px; padding: 1px 8px; }
   .retake { font-size: 18px; font-weight: 600; margin: 0; }
+  /* Nyanja / Bemba: local phrase big, the English underneath small (scout/i18n.py html()) */
+  .tr-main { display: block; }
+  .tr-sub { display: block; font-size: .62em; font-weight: 400; color: var(--muted);
+            margin-top: 4px; }
   .tile-thermo  { background: #ffe9dc; color: #c4561a; }
   .storage-body { margin: 8px 0 0 64px; }
   .storage-reading { font-size: 22px; font-weight: 600; margin: 0 0 8px; }
@@ -161,7 +165,7 @@
 
     {% if c.stub %}<div class="stub-banner">{{ c.stub_banner }}</div>{% endif %}
     <div class="title-row">
-      <h2>{{ c.title }}</h2>
+      <h2>{{ tr(c.title_key, c.title) }}</h2>
       {% if not c.uncertain and c.percent is not none %}<span class="pill">{{ c.percent }}% match</span>{% endif %}
     </div>
     {% if c.guess %}<div class="guess">{{ c.guess }}</div>{% endif %}
@@ -188,14 +192,14 @@
     <hr>
     {% if c.uncertain or c.no_produce %}
     {# Never the guessed condition's advice: only how to get a better photo (or produce). #}
-    <p class="retake">{{ c.retake_advice }}</p>
+    <p class="retake">{{ tr(c.retake_key, c.retake_advice) }}</p>
     {% elif c.advice %}
     {% if not c.advice_verified %}<span class="unverified">Advice not verified</span>{% endif %}
     <div class="advice-grid">
       {% for a in c.advice %}
       <div class="advice">
-        <div class="advice-head"><div class="tile tile-{{ a.icon }}">{{ icons[a.icon] }}</div><h3>{{ a.title }}</h3></div>
-        <p class="advice-text">{{ a.text }}</p>
+        <div class="advice-head"><div class="tile tile-{{ a.icon }}">{{ icons[a.icon] }}</div><h3>{{ tr(a.title_key, a.title) }}</h3></div>
+        <p class="advice-text">{{ tr(a.text_key, a.text) }}</p>
       </div>
       {% endfor %}
     </div>

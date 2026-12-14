@@ -5,6 +5,7 @@ The PNG export itself (Chromium drawing) is checked by hand: it needs a real GPU
 """
 
 import os
+import types
 
 import pytest
 from markupsafe import escape
@@ -14,7 +15,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication, QWidget  # noqa: E402
 
 import gui  # noqa: E402
-from scout import card, config  # noqa: E402
+from scout import card, config, i18n  # noqa: E402
 from scout.classifier import StubClassifier  # noqa: E402
 from scout.pipeline import scan_plant  # noqa: E402
 from test_scout_pipeline import photo  # noqa: E402
@@ -23,6 +24,14 @@ from test_scout_pipeline import photo  # noqa: E402
 @pytest.fixture(scope="module")
 def app():
     return QApplication.instance() or QApplication([])
+
+
+@pytest.fixture(autouse=True)
+def no_real_settings(monkeypatch):
+    """Tests must never read or write the real GUI settings (registry HKCU\\Software\\AgriScout)."""
+    def refuse():
+        raise AssertionError("a test tried to open the real GUI settings")
+    monkeypatch.setattr(gui, "open_settings", refuse)
 
 
 @pytest.fixture
@@ -133,3 +142,57 @@ def test_export_path(window, scan, tmp_path):
     path = window.export_path()
     assert os.path.dirname(path) == str(tmp_path / "exports")
     assert os.path.basename(path).startswith("T-02_") and path.endswith(".png")
+
+
+# ---------------------------------------------------------------- language toggle
+
+FILLED = {"result.tomato_spoiled": {"en_short": "x", "en_detail": "Spoiled tomato",
+                                    "ny": "NY-spoiled", "bem": "", "source": "test"}}
+TWO_LINES = '<h2><span class="tr-main">NY-spoiled</span><span class="tr-sub">Spoiled tomato</span>'
+
+
+@pytest.fixture
+def filled(monkeypatch):
+    monkeypatch.setattr(i18n, "load", lambda path=i18n.TRANSLATIONS_PATH: FILLED)
+
+
+def test_window_starts_in_english(window):
+    assert window.lang == "en"
+
+
+def test_set_language_redraws_the_open_card(window, scan, filled):
+    window.show_result(scan("T-02"))
+    assert "<h2>Spoiled tomato</h2>" in window.html
+    window.set_language("ny")
+    assert TWO_LINES in window.html
+    assert '<main class="card status-action">' in window.html      # still red
+    window.set_language("en")
+    assert "<h2>Spoiled tomato</h2>" in window.html
+
+
+def test_set_language_before_any_scan_is_safe(window):
+    window.set_language("bem")
+    assert window.lang == "bem" and window.html == ""
+
+
+def test_new_scan_uses_the_chosen_language(app, scout_db, tmp_path, scan, filled):
+    parent = QWidget()
+    win = gui.ScanResultWindow(parent, db_path=scout_db, exports_dir=str(tmp_path / "e"),
+                               lang="ny")
+    win.show_result(scan("T-02"))
+    assert TWO_LINES in win.html
+    win.close()
+    parent.deleteLater()
+
+
+def test_save_share_png_uses_the_language(window, scan, filled, monkeypatch):
+    made = []
+
+    def fake_exporter(html, base_url, path, parent):
+        made.append(html)
+        return types.SimpleNamespace(finished=types.SimpleNamespace(connect=lambda fn: None))
+    monkeypatch.setattr(gui, "CardExporter", fake_exporter)
+    window.show_result(scan("T-02"))
+    window.set_language("ny")
+    window.save_png()
+    assert len(made) == 1 and TWO_LINES in made[0] and "mode-export" in made[0]

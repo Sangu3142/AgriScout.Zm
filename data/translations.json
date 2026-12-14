@@ -1,0 +1,282 @@
+{
+  "status.healthy": {
+    "en_short": "Good – keep",
+    "en_detail": "Good",
+    "ny": "Zabwino - sungani",
+    "bem": "Icisuma – sunga",
+    "source": "google"
+  },
+  "status.watch": {
+    "en_short": "Check it",
+    "en_detail": "Check",
+    "ny": "Chongani",
+    "bem": "Muciloleshe",
+    "source": "google"
+  },
+  "status.action": {
+    "en_short": "Remove from batch",
+    "en_detail": "Remove",
+    "ny": "Chotsani mu gulu",
+    "bem": "Fumyapo ukufuma mu cipe",
+    "source": "google"
+  },
+  "status.uncertain": {
+    "en_short": "Not sure – scan again",
+    "en_detail": "Not sure - scan again",
+    "ny": "Sindikudziwa - jambulaninso kachiwiri",
+    "bem": "Tatwashininkisha – pikeni nakabili",
+    "source": "google"
+  },
+  "status.no_produce": {
+    "en_short": "No tomato or pepper",
+    "en_detail": "No tomato or green pepper found",
+    "ny": "Palibe phwetekere kapena tsabola",
+    "bem": "Tapali tomato nangu peepa",
+    "source": "google"
+  },
+  "status.none": {
+    "en_short": "Not scanned",
+    "en_detail": "Not scanned",
+    "ny": "Sizinasankhidwe",
+    "bem": "Tacipiminwe",
+    "source": "google"
+  },
+  "result.tomato_fresh": {
+    "en_short": "Fresh tomato – Keep",
+    "en_detail": "Fresh tomato",
+    "ny": "Tomato watsopano - Sungani",
+    "bem": "Tomato umupya – Sunga",
+    "source": "google"
+  },
+  "result.tomato_spoiled": {
+    "en_short": "Spoiled tomato – Remove",
+    "en_detail": "Spoiled tomato",
+    "ny": "Tomato wophwanyika - Chotsani",
+    "bem": "Tomato uwaonaika – Fumyenipo",
+    "source": "google"
+  },
+  "result.pepper_fresh": {
+    "en_short": "Fresh pepper – Keep",
+    "en_detail": "Fresh green pepper",
+    "ny": "Tsabola watsopano - Sungani",
+    "bem": "Pepper umupya – Sunga",
+    "source": "google"
+  },
+  "result.pepper_spoiled": {
+    "en_short": "Spoiled pepper – Remove",
+    "en_detail": "Spoiled green pepper",
+    "ny": "Tsabola wophwanyika - Chotsani",
+    "bem": "Pepper iyaonaika – Fumyenipo",
+    "source": "google"
+  },
+  "advice.tomato_fresh.symptoms": {
+    "en_short": "Firm, smooth, no spots",
+    "en_detail": "Firm fruit with even, glossy skin. No soft or sunken patches, no mould, no cracks and no dark spots.",
+    "ny": "Yolimba, yosalala, yopanda mawanga",
+    "bem": "Ukukosa, ukutelela, ukwabula amabala",
+    "source": "google"
+  },
+  "advice.tomato_fresh.what_to_do_now": {
+    "en_short": "Keep it, in shade",
+    "en_detail": "Keep it in the batch. Handle it gently and keep the crate in the shade, out of direct sun.",
+    "ny": "Sungani, mumthunzi",
+    "bem": "Ukucisunga, mu cituntulu",
+    "source": "google"
+  },
+  "advice.tomato_fresh.prevention": {
+    "en_short": "Keep cool and humid",
+    "en_detail": "Cool the fruit soon after harvest and keep it cool and humid. UC Davis recommends about 12.5-15 °C for mature-green fruit and 7-10 °C for firm-ripe fruit (only 3-5 days), at 90-95% relative humidity. Avoid long cold storage below 10 °C: it causes chilling injury (blotchy ripening, pitting, early softening and more rot). Pack gently in clean crates and do not overfill them.",
+    "ny": "Sungani kozizira komanso konyowa",
+    "bem": "Ulesunga ukutonta no kutonta",
+    "source": "google"
+  },
+  "advice.tomato_fresh.when_to_get_help": {
+    "en_short": "Many soft? Ask officer",
+    "en_detail": "If many fruit in the batch start to soften, crack or show spots, scan the batch again and sort it. If losses keep rising, ask the camp extension officer.",
+    "ny": "Zofewa zambiri? Funsani apolisi",
+    "bem": "Abengi abafuuka? Busheni umukalamba",
+    "source": "google"
+  },
+  "advice.tomato_spoiled.symptoms": {
+    "en_short": "Soft, mouldy or spotted",
+    "en_detail": "Soft, watery or sunken rotten patches; mould growth (grey, black or white fuzz); dark spots, cracks or wrinkled skin. Common post-harvest rots of tomato include grey mould, black mould, sour rot, hairy rot and bacterial soft rot.",
+    "ny": "Yofewa, yowunda kapena yokhala ndi madontho",
+    "bem": "Ukwakunkuma, ukwa nkumba nelyo ukwa mabala",
+    "source": "google"
+  },
+  "advice.tomato_spoiled.what_to_do_now": {
+    "en_short": "Remove it now",
+    "en_detail": "Remove from batch. Take this tomato out of the crate at once and do not sell or eat it: in soft, moist produce like tomatoes, mould can spread below the surface where you cannot see it. Check the fruit that touched it and move any soft ones out too. Wash your hands afterwards.",
+    "ny": "Chotsani tsopano",
+    "bem": "Fumyenipo nomba",
+    "source": "google"
+  },
+  "advice.tomato_spoiled.prevention": {
+    "en_short": "Sort and handle gently",
+    "en_detail": "Sort out damaged and diseased fruit before storage and sale. Handle gently: rough handling is the most common cause of post-harvest losses in developing countries. Avoid bruises and cuts, which let rot organisms in. Cool fruit soon after harvest and keep crates clean.",
+    "ny": "Konzani ndi kugwira mofatsa",
+    "bem": "Ukusalapo no kubomfya bwino bwino",
+    "source": "google"
+  },
+  "advice.tomato_spoiled.when_to_get_help": {
+    "en_short": "Rot keeps coming? Ask officer",
+    "en_detail": "If rot keeps appearing in many fruit, or the same spots show on fruit straight from the field, the problem may start in the field. Show samples to the camp extension officer.",
+    "ny": "Kuvunda kukupitirirabe? Funsani apolisi",
+    "bem": "Bushe ukubola kulatwalilila ukwiza? Busheni umukalamba",
+    "source": "google"
+  },
+  "advice.pepper_fresh.symptoms": {
+    "en_short": "Firm, glossy, green stem",
+    "en_detail": "Firm, glossy fruit with a fresh green stem. No soft patches, wrinkles, pits or mould.",
+    "ny": "Tsinde lolimba, lonyezimira, lobiriwira",
+    "bem": "Umukonso uwakosa, uwabengeshima, uwa katapa-katapa",
+    "source": "google"
+  },
+  "advice.pepper_fresh.what_to_do_now": {
+    "en_short": "Keep it, handle gently",
+    "en_detail": "Keep it in the batch. Handle it gently, because peppers bruise easily, and keep the crate shaded and cool.",
+    "ny": "Sungani, gwirani pang'onopang'ono",
+    "bem": "Ukucisunga, ukucibomfya mutembo",
+    "source": "google"
+  },
+  "advice.pepper_fresh.prevention": {
+    "en_short": "Keep cool and humid",
+    "en_detail": "Cool peppers soon after harvest and keep them cool and very humid. UC Davis gives about 7.5 °C and more than 95% relative humidity for a shelf life of 3-5 weeks. Warmer storage speeds water loss and shrivelling, while long storage near 5 °C causes chilling injury (pitting and decay). Mechanical injury is very common on peppers, so pack them gently in clean crates.",
+    "ny": "Sungani kozizira komanso konyowa",
+    "bem": "Ulesunga ukutonta no kutonta",
+    "source": "google"
+  },
+  "advice.pepper_fresh.when_to_get_help": {
+    "en_short": "Many wrinkled? Ask officer",
+    "en_detail": "If many peppers in the batch start to wrinkle, soften or show spots, scan the batch again and sort it. If losses keep rising, ask the camp extension officer.",
+    "ny": "Ambiri ali ndi makwinya? Funsani apolisi",
+    "bem": "Bushe abengi balifuuta? Busheni umukalamba",
+    "source": "google"
+  },
+  "advice.pepper_spoiled.symptoms": {
+    "en_short": "Soft, wrinkled or mouldy",
+    "en_detail": "Soft or sunken patches, wrinkled or shrivelled skin from water loss, pitting, a discoloured seed cavity, grey fuzzy mould (grey mould) or watery, smelly bacterial soft rot.",
+    "ny": "Yofewa, yokwinya kapena yowuma",
+    "bem": "Ukwakunkuma, ukwafiita nangula ukubola",
+    "source": "google"
+  },
+  "advice.pepper_spoiled.what_to_do_now": {
+    "en_short": "Remove it now",
+    "en_detail": "Remove from batch. Take this pepper out of the crate at once and do not sell it. Check the fruit around it for soft spots or mould and move those out too.",
+    "ny": "Chotsani tsopano",
+    "bem": "Fumyenipo nomba",
+    "source": "google"
+  },
+  "advice.pepper_spoiled.prevention": {
+    "en_short": "Sort, avoid cuts",
+    "en_detail": "Sort out damaged fruit before storage. Avoid cuts and bruises: grey mould and soft rot enter through wounds. If peppers are washed, use clean water. Keep them cool and humid so they do not shrivel.",
+    "ny": "Konzani, pewani kudula",
+    "bem": "Ukusalapo, ukutaluka ku kucema",
+    "source": "google"
+  },
+  "advice.pepper_spoiled.when_to_get_help": {
+    "en_short": "Rot keeps coming? Ask officer",
+    "en_detail": "If rot or shrivelling keeps appearing in many peppers, or fruit arrives from the field already spotted, show samples to the camp extension officer.",
+    "ny": "Kuvunda kukupitirirabe? Funsani apolisi",
+    "bem": "Bushe ukubola kulatwalilila ukwiza? Busheni umukalamba",
+    "source": "google"
+  },
+  "section.what_to_do_now": {
+    "en_short": "Do now",
+    "en_detail": "Do now",
+    "ny": "Chitani tsopano",
+    "bem": "Citeni nomba",
+    "source": "google"
+  },
+  "section.symptoms": {
+    "en_short": "Signs to look for",
+    "en_detail": "Symptoms",
+    "ny": "Zizindikiro zoti muziyang'ana",
+    "bem": "Ifishibilo ifya kufwaya",
+    "source": "google"
+  },
+  "section.prevention": {
+    "en_short": "How to prevent",
+    "en_detail": "Prevention",
+    "ny": "Momwe mungapewere",
+    "bem": "Uko mwingacingilila .",
+    "source": "google"
+  },
+  "section.when_to_get_help": {
+    "en_short": "Get help when",
+    "en_detail": "Get help when",
+    "ny": "Pezani thandizo pamene",
+    "bem": "Pokeni ukwafwilisha ilyo",
+    "source": "google"
+  },
+  "uncertain.heading": {
+    "en_short": "Not sure – scan again",
+    "en_detail": "Not sure - scan again",
+    "ny": "Sindikudziwa - jambulaninso kachiwiri",
+    "bem": "Tatwashininkisha – pikeni nakabili",
+    "source": "google"
+  },
+  "uncertain.advice": {
+    "en_short": "Move closer, scan again",
+    "en_detail": "Move closer, hold the fruit steady in good light, turn the damaged side to the camera and scan again. If still unsure, check it by eye or ask the camp extension officer.",
+    "ny": "Yendani pafupi, fufuzaninso",
+    "bem": "Pandeleni mupepi, scan nakabili",
+    "source": "google"
+  },
+  "no_produce.heading": {
+    "en_short": "No tomato or pepper",
+    "en_detail": "No tomato or green pepper found",
+    "ny": "Palibe phwetekere kapena tsabola",
+    "bem": "Tapali tomato nangu peepa",
+    "source": "google"
+  },
+  "no_produce.text": {
+    "en_short": "Show a tomato or pepper",
+    "en_detail": "This doesn't look like a tomato or a green pepper. Place one in front of the camera and scan again.",
+    "ny": "Onetsani phwetekere kapena tsabola",
+    "bem": "Langisheni tomato nangula peepa",
+    "source": "google"
+  },
+  "soil.dry": {
+    "en_short": "Soil is dry",
+    "en_detail": "Dry",
+    "ny": "Nthaka ndi youma",
+    "bem": "Impanga yaliuma",
+    "source": "google"
+  },
+  "soil.ok": {
+    "en_short": "Soil is OK",
+    "en_detail": "OK",
+    "ny": "Dothi lili bwino",
+    "bem": "Impanga ili bwino",
+    "source": "google"
+  },
+  "soil.wet": {
+    "en_short": "Soil is wet",
+    "en_detail": "Wet",
+    "ny": "Nthaka ndi yonyowa",
+    "bem": "Impanga yalitonta",
+    "source": "google"
+  },
+  "pump.on": {
+    "en_short": "Pump on – watering",
+    "en_detail": "Pump on: watering the soil in a short burst.",
+    "ny": "Pampu - kuthirira",
+    "bem": "Pompa pa – ukupompa amenshi",
+    "source": "google"
+  },
+  "pump.off": {
+    "en_short": "Pump off – soaking",
+    "en_detail": "Pump off: waiting for the water to soak into the soil.",
+    "ny": "Kupopa madzi - kunyowetsa",
+    "bem": "Ukupompa – ukutonta",
+    "source": "google"
+  },
+  "pump.lockout": {
+    "en_short": "Pump stopped – check water",
+    "en_detail": "Pump stopped: the soil stayed dry after several bursts. Check the water tank and the soil probe.",
+    "ny": "Pampu yaima - onani madzi",
+    "bem": "Pampu naiminina – moneni amenshi",
+    "source": "google"
+  }
+}

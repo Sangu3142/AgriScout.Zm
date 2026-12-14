@@ -16,7 +16,7 @@ from typing import Optional
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
-from scout import config, db, storage
+from scout import config, db, i18n, storage
 from scout.classifier import BACKGROUND, BACKGROUND_NAME, is_stub
 
 TEMPLATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
@@ -165,7 +165,8 @@ def card_data(conn, scan_id: int) -> Optional[dict]:
 
     advice = []
     if confident:
-        advice = [{"title": title, "icon": icon, "text": condition[key]}
+        advice = [{"title": title, "icon": icon, "text": condition[key],
+                   "title_key": "section." + key, "text_key": "advice.%s.%s" % (top1, key)}
                   for key, title, icon in ADVICE_SECTIONS]
     verified = bool(advice and condition["verified"])
     # The source belongs to the advice: no advice shown (unsure, no produce), no source. So a
@@ -179,10 +180,14 @@ def card_data(conn, scan_id: int) -> Optional[dict]:
 
     if no_produce:
         title, retake = NO_PRODUCE_HEADING, NO_PRODUCE_TEXT
+        title_key, retake_key = "no_produce.heading", "no_produce.text"
     elif uncertain:
         title, retake = UNCERTAIN_HEADING, UNCERTAIN_ADVICE
+        title_key, retake_key = "uncertain.heading", "uncertain.advice"
     else:
         title, retake = name or "No diagnosis", ""
+        # an old row whose condition left the knowledge base has no key: shown in English
+        title_key, retake_key = ("result." + top1) if condition else "", ""
 
     return {
         "scan_id": scan["id"],
@@ -199,12 +204,14 @@ def card_data(conn, scan_id: int) -> Optional[dict]:
         "uncertain": uncertain,
         "no_produce": no_produce,
         "title": title,
+        "title_key": title_key,
         "guess": best_guess_text(name, confidence) if uncertain else "",
         # no produce: no percentage anywhere (not even the top 3)
         "percent": round(confidence * 100) if confidence is not None and not no_produce else None,
         "top3": [] if no_produce else top3,
         "advice": advice,
         "retake_advice": retake,
+        "retake_key": retake_key,
         "advice_verified": verified,
         "source": source,
         "brightness": scan["brightness"],
@@ -229,20 +236,29 @@ def export_name(data: dict) -> str:
 
 
 def render_card(data: dict, mode: str = "app", image_base: str = "",
-                back_href: Optional[str] = None) -> str:
+                back_href: Optional[str] = None, lang: str = "en") -> str:
     """The card as a full HTML page.
 
     image_base: prefix for data["image_path"] ("scans/x.jpg"): "" when the page's base is data/,
     "../" for data/cards/<id>.html, "/" on the scout server.
     back_href: where the back arrow goes in report mode (the arrow is hidden in export mode).
+    lang: "en" / "ny" / "bem" (scout/i18n.py). The report never passes it: report cards are
+    English only. The status colour and the icons never depend on it.
     """
     if mode not in MODES:
         raise ValueError("mode must be one of %s" % ", ".join(MODES))
+    lang = i18n.normalise_lang(lang)
+    table = i18n.load()
+
+    def tr(key: str, english: str):
+        """Local phrase big + English small, or the English alone (escaped either way)."""
+        return i18n.html(i18n.t(key, lang, english=english, table=table))
+
     if mode == "app":
         back_href = ACTION_BASE + "back"
     elif mode == "export":
         back_href = None
     return env.get_template("card.html").render(
         c=data, mode=mode, icons=ICONS, image_src=image_base + data["image_path"],
-        back_href=back_href, action_base=ACTION_BASE,
+        back_href=back_href, action_base=ACTION_BASE, tr=tr,
         threshold=int(config.CONF_THRESHOLD * 100))

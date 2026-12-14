@@ -149,7 +149,9 @@ def test_soil_line_in_the_scroll_panel():
         html = f.read()
     assert html.index('id="soil"') > html.index('id="climate"') > html.index('id="more-panel"')
     js = open(os.path.join(WEB_DIR, "app.js"), encoding="utf-8").read()
-    for needle in ("soilText(s.soil)", " % moisture · ", " · raw ", "Soil: robot not reachable",
+    # render() -> showSoil(s.soil) -> soilDisplay() -> soilText(s): the same English line
+    for needle in ("showSoil(s.soil)", "soilText(s)", " % moisture · ", " · raw ",
+                   "Soil: robot not reachable",
                    '"Soil: " + (s.reason || "unknown reason")'):
         assert needle in js, needle
     css = open(os.path.join(WEB_DIR, "style.css"), encoding="utf-8").read()
@@ -161,3 +163,78 @@ def test_web_climate_threshold_matches_desktop():
     js = open(os.path.join(WEB_DIR, "app.js"), encoding="utf-8").read()
     assert "const CLIMATE_FRESH_S = %d;" % scout_config.CLIMATE_FRESH_S in js
     assert "const CLIMATE_SENSOR_MAX_PCT = 90;" in js
+
+
+# ---------------------------------------------------------------- language toggle
+
+TABLE = {"soil.ok": {"en_short": "Soil is OK", "en_detail": "OK", "ny": "", "bem": "",
+                     "source": ""}}
+
+
+def app_with(paths):
+    ctl = RobotController(FakeRobot())
+    ctl.schedule = lambda delay, fn, *args: None
+    return ctl, create_app(ctl, translations_paths=paths).test_client()
+
+
+def test_translations_route_uses_the_repo_file(client):
+    # On Windows there is no robot/translations.json: the fallback ../data/translations.json
+    r = client.get("/api/translations")
+    assert r.status_code == 200 and r.mimetype == "application/json"
+    assert r.get_json()["soil.ok"]["en_detail"] == "OK"
+
+
+def test_translations_robot_copy_wins(tmp_path):
+    robot_copy, repo_copy = tmp_path / "robot.json", tmp_path / "repo.json"
+    robot_copy.write_text(json.dumps(TABLE), encoding="utf-8")
+    repo_copy.write_text(json.dumps({"other": {}}), encoding="utf-8")
+    ctl, c = app_with((str(robot_copy), str(repo_copy)))
+    assert c.get("/api/translations").get_json() == TABLE
+    ctl.shutdown()
+
+
+@pytest.mark.parametrize("content", [None, "{broken", "[1, 2]", "\"text\""])
+def test_translations_missing_or_broken_is_empty(tmp_path, content):
+    path = tmp_path / "t.json"
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
+    ctl, c = app_with((str(path),))
+    r = c.get("/api/translations")
+    assert r.status_code == 200 and r.get_json() == {}      # page stays English, server fine
+    ctl.shutdown()
+
+
+def test_translations_route_is_not_a_heartbeat(tmp_path):
+    ctl, c = app_with((str(tmp_path / "none.json"),))
+    beats = []
+    ctl.heartbeat = lambda: beats.append(1)
+    c.get("/api/translations")
+    assert beats == []                                      # only /api/status and /api/mode
+    ctl.shutdown()
+
+
+def test_language_buttons_in_the_top_bar():
+    from scout import i18n
+    with open(os.path.join(WEB_DIR, "index.html"), encoding="utf-8") as f:
+        html = f.read()
+    top = html[html.index('id="topbar"'):html.index("</header>")]
+    assert re.findall(r'class="lang" data-lang="(\w+)"', top) == list(i18n.LANGS)
+    js = open(os.path.join(WEB_DIR, "app.js"), encoding="utf-8").read()
+    assert "const LANGS = [%s];" % ", ".join('"%s"' % x for x in i18n.LANGS) in js
+
+
+def test_language_choice_storage_is_guarded():
+    """localStorage can throw (private mode, blocked site data): every use sits inside a try."""
+    js = open(os.path.join(WEB_DIR, "app.js"), encoding="utf-8").read()
+    uses = [m.start() for m in re.finditer(r"localStorage\.", js)]
+    assert len(uses) == 2                                   # getItem + setItem
+    for pos in uses:
+        before = js[:pos]
+        assert before.rfind("try {") > before.rfind("}\n"), js[pos - 80:pos + 40]
+
+
+def test_soil_text_is_never_set_as_html():
+    js = open(os.path.join(WEB_DIR, "app.js"), encoding="utf-8").read()
+    body = js[js.index("function setTwoLine"):js.index("function soilDisplay")]
+    assert "innerHTML" not in body and body.count("textContent") >= 3
+    assert js.count(".innerHTML =") == 1                     # only the fixed scan-row template

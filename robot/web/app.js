@@ -472,6 +472,103 @@ function soilText(s) {
   return [text, "fresh"];
 }
 
+// ---------------------------------------------------------------- language (EN / Nyanja / Bemba)
+// Same rule as scout/i18n.py t(): English = en_detail; NY/BEM = the local phrase big with the
+// English small underneath; an empty local phrase = English. The table comes from the robot
+// (/api/translations), never from the internet. Keep in sync with i18n.py.
+const LANGS = ["en", "ny", "bem"];
+const LANG_STORAGE_KEY = "agriscout.lang";
+let lang = "en";
+let translations = {};
+let lastSoil;              // last soil reading shown, redrawn when the language changes
+
+function loadLang() {
+  try {
+    const saved = localStorage.getItem(LANG_STORAGE_KEY);
+    return LANGS.includes(saved) ? saved : "en";
+  } catch (e) {
+    return "en";           // private mode / blocked storage: English, not remembered
+  }
+}
+
+function saveLang(value) {
+  try { localStorage.setItem(LANG_STORAGE_KEY, value); } catch (e) { /* not remembered */ }
+}
+
+// Returns {main, sub}; sub "" = one line.
+function t(key, language, english) {
+  const found = translations[key];
+  const entry = found && typeof found === "object" ? found : {};
+  if (english === undefined || english === null) english = entry.en_detail || key;
+  if (language !== "en" && LANGS.includes(language)) {
+    const local = typeof entry[language] === "string" ? entry[language].trim() : "";
+    if (local) return { main: local, sub: english };
+  }
+  return { main: english, sub: "" };
+}
+
+// One line: plain textContent. Two lines: two spans, text set with textContent (never innerHTML).
+function setTwoLine(el, text) {
+  el.textContent = "";
+  if (!text.sub) { el.textContent = text.main; return; }
+  const main = document.createElement("span");
+  main.className = "tr-main";
+  main.textContent = text.main;
+  const sub = document.createElement("span");
+  sub.className = "tr-sub";
+  sub.textContent = text.sub;
+  el.append(main, sub);
+}
+
+// Same as soil_display() in desktop/gui.py.
+function soilDisplay(s, language) {
+  const [text, state] = soilText(s);
+  if (!s || s.raw === null || s.moisture_pct === null || !(s.state in SOIL_STATE_TEXT)) {
+    return [{ main: text, sub: "" }, state];
+  }
+  const local = t("soil." + s.state, language, SOIL_STATE_TEXT[s.state]);
+  if (!local.sub) return [{ main: text, sub: "" }, state];
+  return [{ main: local.main, sub: text }, state];
+}
+
+function showSoil(s) {
+  lastSoil = s;
+  const [soil, soilState] = soilDisplay(s, lang);
+  setTwoLine($("soil"), soil);
+  $("soil").classList.toggle("stale", soilState !== "fresh");
+}
+
+function showLangButtons() {
+  for (const btn of document.querySelectorAll(".lang")) {
+    const on = btn.dataset.lang === lang;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-pressed", String(on));
+  }
+}
+
+function setupLang() {
+  lang = loadLang();
+  showLangButtons();
+  for (const btn of document.querySelectorAll(".lang")) {
+    btn.addEventListener("click", () => {
+      lang = btn.dataset.lang;
+      saveLang(lang);
+      showLangButtons();
+      if (lastSoil !== undefined) showSoil(lastSoil);
+    });
+  }
+}
+
+async function loadTranslations() {
+  const r = await api("GET", "/api/translations");
+  if (r.ok && r.data && typeof r.data === "object") {
+    translations = r.data;
+    if (lastSoil !== undefined) showSoil(lastSoil);
+  } else {
+    setTimeout(loadTranslations, 5000);  // robot not reachable yet: English until it is
+  }
+}
+
 function render(s) {
   // climate
   const [climate, climateState] = climateText(s.climate);
@@ -479,9 +576,7 @@ function render(s) {
   $("climate").classList.toggle("stale", climateState !== "fresh");
 
   // soil
-  const [soil, soilState] = soilText(s.soil);
-  $("soil").textContent = soil;
-  $("soil").classList.toggle("stale", soilState !== "fresh");
+  showSoil(s.soil);
 
   // mode
   $("mode-now").textContent = "mode: " + s.mode;
@@ -536,6 +631,7 @@ async function pollStatus() {
       $("climate").classList.add("stale");
       $("soil").textContent = "Soil: robot not reachable";
       $("soil").classList.add("stale");
+      lastSoil = undefined;
     }
   }
   // Next poll only after this one finished: slow Wi-Fi never piles up requests.
@@ -549,5 +645,7 @@ setupKeyboard();
 setupVideo();
 setupSliders();
 setupButtons();
+setupLang();
+loadTranslations();
 loadConfig();
 pollStatus();

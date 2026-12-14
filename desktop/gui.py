@@ -31,6 +31,7 @@ import threading
 import time
 import traceback
 import webbrowser
+from html import escape as html_escape
 from pathlib import Path
 
 import cv2
@@ -64,6 +65,7 @@ from scout.card import (ACTION_BASE, STATUS_TEXT, STUB_BANNER, card_data,  # noq
 from scout.classifier import is_stub  # noqa: E402
 from scout.pipeline import ScanError, make_classifier, scan_plant  # noqa: E402
 from scout.report import write_report  # noqa: E402
+from scout import i18n  # noqa: E402
 
 ICON_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agriscout.ico")
 DRIVE_REPEAT_MS = 150      # while a drive button/key is held, resend the command this often
@@ -170,6 +172,18 @@ def soil_text(s: Soil) -> tuple[str, str]:
     return text, "fresh"
 
 
+def soil_display(s: Soil, lang: str) -> tuple[i18n.Text, str]:
+    """soil_text in the chosen language: the state word (Dry / OK / Wet) as the big local phrase,
+    the full English line small underneath. No reading, or nothing translated: English only."""
+    text, state = soil_text(s)
+    if s.raw is None or s.moisture_pct is None or s.state not in SOIL_STATE_TEXT:
+        return i18n.Text(text), state
+    local = i18n.t("soil." + s.state, lang, english=SOIL_STATE_TEXT[s.state])
+    if not local.sub:
+        return i18n.Text(text), state
+    return i18n.Text(local.main, text), state
+
+
 def climate_for_scan(last: tuple[Climate, float] | None, now: float) -> dict | None:
     """The newest polled climate as /api/status sent it, with its age moved on to `now`
     (time.monotonic()). If the robot stopped answering, the age keeps growing, so the scan
@@ -197,6 +211,32 @@ def load_feedback_choice(settings: QSettings) -> str:
 def save_feedback_choice(settings: QSettings, choice: str) -> None:
     settings.setValue(FEEDBACK_SETTING_KEY, choice)
     settings.sync()  # written now, not only when the GUI closes cleanly
+
+
+LANGUAGE_SETTING_KEY = "language"   # EN | NY | BEM toggle, remembered in QSettings
+LANGUAGE_NAMES = {"en": "English", "ny": "Nyanja", "bem": "Bemba"}  # button tooltips
+
+
+def load_language(settings: QSettings) -> str:
+    """The saved language, or "en" if none (or not one we know)."""
+    return i18n.normalise_lang(settings.value(LANGUAGE_SETTING_KEY, i18n.DEFAULT_LANG))
+
+
+def save_language(settings: QSettings, lang: str) -> None:
+    settings.setValue(LANGUAGE_SETTING_KEY, lang)
+    settings.sync()
+
+
+def set_two_line(label: QLabel, text: i18n.Text) -> None:
+    """One line: plain text (never read as HTML). Two lines: local phrase big, English small."""
+    if not text.sub:
+        label.setTextFormat(Qt.PlainText)
+        label.setText(text.main)
+        return
+    label.setTextFormat(Qt.RichText)
+    label.setText('<div style="font-size: 14pt; font-weight: 600;">%s</div>'
+                  '<div style="font-size: 8pt; color: #888;">%s</div>'
+                  % (html_escape(text.main), html_escape(text.sub)))
 
 
 def sleep_unless_interrupted(thread: QThread, seconds: float) -> None:
@@ -525,6 +565,24 @@ def scan_summary(result: dict) -> str:
     return "last: %s  %s  (%s)" % (result["plant_id"], words, result["condition"]["name"])
 
 
+def scan_summary_display(result: dict, lang: str) -> i18n.Text:
+    """scan_summary in the chosen language: 'T-02  <status>  (<result>)' big, English small.
+    Nothing translated: the English line alone, exactly as before."""
+    english = scan_summary(result)
+    status = result["status"]
+    words = i18n.t("status." + status, lang, english=STATUS_TEXT[status])
+    name = None
+    if status not in ("uncertain", "no_produce"):  # never name a guess (see scan_summary)
+        cond = result["condition"]
+        name = i18n.t("result." + cond["id"], lang, english=cond["name"])
+    if not words.sub and not (name and name.sub):
+        return i18n.Text(english)
+    main = "%s  %s" % (result["plant_id"], words.main)
+    if name:
+        main += "  (%s)" % name.main
+    return i18n.Text(main, english)
+
+
 def make_stub_banner(model_name: str) -> QLabel:
     """Big red "STUB - not using the camera image" label for the Batch scan box. Hidden unless
     the loaded classifier is the stub (it ignores the photo)."""
@@ -547,7 +605,7 @@ class ScanResultWindow(QWidget):
     message = Signal(str)  # for the main window's status bar
 
     def __init__(self, parent: QWidget, db_path: str = scout_config.DB_PATH,
-                 exports_dir: str = scout_config.EXPORTS_DIR):
+                 exports_dir: str = scout_config.EXPORTS_DIR, lang: str = i18n.DEFAULT_LANG):
         super().__init__(parent, Qt.Window)  # own window, but closes with the main window
         self.setWindowTitle("AgriScout.Zm - scan result")
         self.db_path = db_path
@@ -557,6 +615,7 @@ class ScanResultWindow(QWidget):
         self.data: dict | None = None
         self.html = ""
         self.exporter: CardExporter | None = None
+        self.lang = i18n.normalise_lang(lang)
 
         self.page = CardPage(self)
         self.page.action.connect(self.on_action)
@@ -578,11 +637,18 @@ class ScanResultWindow(QWidget):
             self.data = card_data(conn, result["scan_id"])
         finally:
             conn.close()
-        self.html = render_card(self.data, "app")
+        self.html = render_card(self.data, "app", lang=self.lang)
         self.view.setHtml(self.html, self.base_url)
         self.show()
         self.raise_()
         self.activateWindow()
+
+    def set_language(self, lang: str) -> None:
+        """Toggle changed: show the open card again in the new language (window not raised)."""
+        self.lang = i18n.normalise_lang(lang)
+        if self.data is not None:
+            self.html = render_card(self.data, "app", lang=self.lang)
+            self.view.setHtml(self.html, self.base_url)
 
     def on_action(self, action: str) -> None:
         if action == "back":
@@ -598,8 +664,8 @@ class ScanResultWindow(QWidget):
     def save_png(self) -> None:
         if self.data is None or self.exporter is not None:
             return  # nothing shown yet, or a save is still running
-        self.exporter = CardExporter(render_card(self.data, "export"), self.base_url,
-                                     self.export_path(), self)
+        self.exporter = CardExporter(render_card(self.data, "export", lang=self.lang),
+                                     self.base_url, self.export_path(), self)
         self.exporter.finished.connect(self.on_saved)
 
     def on_saved(self, path: str, error: str) -> None:
@@ -657,6 +723,9 @@ class MainWindow(QMainWindow):
 
         self.settings = open_settings()
         self.feedback_choice = load_feedback_choice(self.settings)
+        self.language = load_language(self.settings)
+        self.last_soil: Soil | None = None     # re-shown when the language changes
+        self.last_result: dict | None = None   # the last good scan, for the "last: ..." line
 
         self._build_ui()
 
@@ -703,6 +772,19 @@ class MainWindow(QMainWindow):
         top.addWidget(QLabel("Robot:"))
         top.addWidget(self.address_box, 1)
         top.addWidget(connect_btn)
+        # Language of the result + soil text (scout/i18n.py). Remembered between starts.
+        self.lang_group = QButtonGroup(self)
+        self.lang_buttons: dict[str, QPushButton] = {}
+        for index, lang in enumerate(i18n.LANGS):
+            btn = QPushButton(i18n.LANG_LABELS[lang])
+            btn.setCheckable(True)
+            btn.setFocusPolicy(Qt.NoFocus)  # W/A/S/D and Space keep driving
+            btn.setToolTip(LANGUAGE_NAMES[lang])
+            btn.setChecked(lang == self.language)
+            self.lang_group.addButton(btn, index)
+            self.lang_buttons[lang] = btn
+            top.addWidget(btn)
+        self.lang_group.idClicked.connect(lambda index: self.on_language(i18n.LANGS[index]))
 
         # Left: video
         self.video_label = QLabel()
@@ -1187,13 +1269,15 @@ class MainWindow(QMainWindow):
         self.plant_scan_btn.setEnabled(True)
         self.plant_scan_btn.setText("Scan batch")
         if result is None:
-            self.plant_scan_info.setText("scan failed: " + error)
+            self.last_result = None   # the line now shows the error, not a result
+            set_two_line(self.plant_scan_info, i18n.Text("scan failed: " + error))
             self.statusBar().showMessage("Batch scan failed: " + error, 6000)
             return
-        self.plant_scan_info.setText(scan_summary(result))
+        self.last_result = result
+        set_two_line(self.plant_scan_info, scan_summary_display(result, self.language))
         self.send_scan_feedback(result["status"])  # LED + beeps on the tank, if turned on
         if self.scan_window is None:
-            self.scan_window = ScanResultWindow(self)
+            self.scan_window = ScanResultWindow(self, lang=self.language)
             self.scan_window.scan_again.connect(self.start_plant_scan)
             self.scan_window.message.connect(lambda text: self.statusBar().showMessage(text, 8000))
         self.scan_window.show_result(result)
@@ -1316,9 +1400,24 @@ class MainWindow(QMainWindow):
         self.climate_label.setStyleSheet("" if state == "fresh" else CLIMATE_GREY)
 
     def show_soil(self, soil: Soil) -> None:
-        text, state = soil_text(soil)
-        self.soil_label.setText(text)
+        self.last_soil = soil
+        text, state = soil_display(soil, self.language)
+        set_two_line(self.soil_label, text)
         self.soil_label.setStyleSheet("" if state == "fresh" else CLIMATE_GREY)
+
+    def on_language(self, lang: str) -> None:
+        """EN | NY | BEM clicked: remember it and show the result + soil text again."""
+        lang = i18n.normalise_lang(lang)
+        if lang == self.language:
+            return
+        self.language = lang
+        save_language(self.settings, lang)
+        if self.last_soil is not None:
+            self.show_soil(self.last_soil)
+        if self.last_result is not None:
+            set_two_line(self.plant_scan_info, scan_summary_display(self.last_result, lang))
+        if self.scan_window is not None:
+            self.scan_window.set_language(lang)
 
     def show_obstacle(self, message: str) -> None:
         self.obstacle_msg = message

@@ -12,12 +12,13 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QSettings  # noqa: E402
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtCore import QSettings, Qt  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
 import gui  # noqa: E402
 from api_client import Result  # noqa: E402
-from scout import config  # noqa: E402
+from scout import config, i18n  # noqa: E402
+from scout.i18n import Text  # noqa: E402
 from scout.classifier import StubClassifier  # noqa: E402
 from scout.pipeline import scan_plant  # noqa: E402
 from test_scout_pipeline import FixedClassifier, photo  # noqa: E402
@@ -31,6 +32,15 @@ RESTORE = [("status",), ("led", GREEN)]  # mode still manual? -> the manual colo
 @pytest.fixture(scope="module")
 def app():
     return QApplication.instance() or QApplication([])
+
+
+@pytest.fixture(autouse=True)
+def no_real_settings(monkeypatch):
+    """Tests must never read or write the real GUI settings (registry HKCU\\Software\\AgriScout):
+    they use QSettings(<tmp_path>/x.ini, IniFormat) only."""
+    def refuse():
+        raise AssertionError("a test tried to open the real GUI settings")
+    monkeypatch.setattr(gui, "open_settings", refuse)
 
 
 # ---------------------------------------------------------------- status line
@@ -344,3 +354,96 @@ def test_feedback_choice_default_off_saved_and_reloaded(app, tmp_path):
     settings.sync()
     assert QSettings(path, QSettings.IniFormat).value(gui.FEEDBACK_SETTING_KEY) == "loud"
     assert gui.load_feedback_choice(QSettings(path, QSettings.IniFormat)) == "off"
+
+
+# ---------------------------------------------------------------- language toggle
+
+FILLED = {  # test-only placeholders, not real Nyanja
+    "status.action": {"en_short": "x", "en_detail": "Remove", "ny": "NY-remove", "bem": "",
+                      "source": "test"},
+    "result.tomato_spoiled": {"en_short": "x", "en_detail": "Spoiled tomato", "ny": "NY-spoiled",
+                              "bem": "", "source": "test"},
+    "status.uncertain": {"en_short": "x", "en_detail": "...", "ny": "NY-not-sure", "bem": "",
+                         "source": "test"},
+}
+
+
+@pytest.fixture
+def filled(monkeypatch):
+    monkeypatch.setattr(i18n, "load", lambda path=i18n.TRANSLATIONS_PATH: FILLED)
+
+
+def ini(tmp_path):
+    """A test-only settings file in pytest's temp folder (never the registry)."""
+    return QSettings(str(tmp_path / "gui.ini"), QSettings.IniFormat)
+
+
+def test_language_default_en_saved_and_reloaded(app, tmp_path):
+    assert gui.load_language(ini(tmp_path)) == "en"                   # first start
+    for lang in ("ny", "bem", "en"):
+        gui.save_language(ini(tmp_path), lang)
+        assert gui.load_language(ini(tmp_path)) == lang               # restart
+    settings = ini(tmp_path)
+    settings.setValue(gui.LANGUAGE_SETTING_KEY, "fr")                 # not one we know
+    settings.sync()
+    assert gui.load_language(ini(tmp_path)) == "en"
+
+
+def test_scan_summary_display_english_is_unchanged(scan, no_local_translations):
+    for plant in ("T-02", "T-03", "P-01"):
+        result = scan(plant)
+        assert gui.scan_summary_display(result, "en") == Text(gui.scan_summary(result))
+        assert gui.scan_summary_display(result, "ny") == Text(gui.scan_summary(result))  # ny empty
+
+
+def test_scan_summary_display_nyanja(scan, filled):
+    result = scan("T-02")
+    assert gui.scan_summary_display(result, "ny") == Text(
+        "T-02  NY-remove  (NY-spoiled)", "last: T-02  Remove  (Spoiled tomato)")
+    assert gui.scan_summary_display(result, "bem") == Text(gui.scan_summary(result))
+
+
+def test_scan_summary_display_never_names_a_guess(scan, filled):
+    result = scan("T-03")                                   # spoiled tomato 52 % -> uncertain
+    out = gui.scan_summary_display(result, "ny")
+    assert out == Text("T-03  NY-not-sure", "last: T-03  Not sure - scan again")
+    assert "NY-spoiled" not in out.main
+
+
+def test_set_two_line(app):
+    label = QLabel()
+    gui.set_two_line(label, Text("<b>raw</b> 600"))
+    assert label.textFormat() == Qt.PlainText and label.text() == "<b>raw</b> 600"
+    gui.set_two_line(label, Text("NY & co", "<i>English</i>"))
+    assert label.textFormat() == Qt.RichText
+    assert "NY &amp; co" in label.text() and "&lt;i&gt;English&lt;/i&gt;" in label.text()
+    gui.set_two_line(label, Text("scan failed: x"))      # back to plain after a two-line text
+    assert label.textFormat() == Qt.PlainText
+
+
+def language_stand_in(tmp_path, lang="en"):
+    """Just what MainWindow.on_language uses, with a test-only settings file."""
+    calls = []
+    win = types.SimpleNamespace(
+        language=lang, settings=ini(tmp_path), last_soil="SOIL", last_result=None,
+        plant_scan_info=QLabel(), calls=calls,
+        show_soil=lambda soil: calls.append(("soil", soil, win.language)),
+        scan_window=types.SimpleNamespace(set_language=lambda l: calls.append(("card", l))))
+    return win
+
+
+def test_on_language_saves_and_redraws(app, tmp_path, scan, filled):
+    win = language_stand_in(tmp_path)
+    win.last_result = scan("T-02")
+    gui.MainWindow.on_language(win, "ny")
+    assert win.language == "ny" and gui.load_language(ini(tmp_path)) == "ny"
+    assert ("soil", "SOIL", "ny") in win.calls and ("card", "ny") in win.calls
+    assert "NY-remove" in win.plant_scan_info.text()
+
+
+def test_on_language_same_or_unknown_does_nothing(app, tmp_path):
+    win = language_stand_in(tmp_path, "en")
+    gui.MainWindow.on_language(win, "en")
+    gui.MainWindow.on_language(win, "fr")                 # unknown -> "en" -> no change
+    assert win.calls == [] and gui.load_language(ini(tmp_path)) == "en"
+    assert not os.path.exists(str(tmp_path / "gui.ini"))  # nothing was written at all
