@@ -1,14 +1,19 @@
-﻿# AgriScout.Zm — AI farm-scouting robot for smallholder farmers
+# AgriScout.Zm — AI farm-scouting robot for smallholder farmers
 
-**An affordable, offline AI robot that helps Zambian farmers lose less produce, earn more and use less water.**
+**An offline AI farm robot that spots spoiled produce and dry soil early, so Zambian smallholder farmers waste less food, water and money.**
 
-**1st Prize — UNILUS Tech Expo & Innovation Challenge 2026** (School of Technology & Engineering, University of Lusaka)
+**Demo video:** https://youtu.be/OAJz-E7YD0I
 
 <p align="center">
-  <img src="docs/images/robot.jpg" alt="The AgriScout.Zm prototype: a tracked robot with a pan-tilt camera, ultrasonic sensor and Raspberry Pi" width="480">
+  <img src="docs/images/agriscout_robot.jpg" alt="The AgriScout.Zm robot on grass: a blue tracked chassis with a pan-tilt camera and wiring" width="260">
+  <img src="docs/images/agriscout_scan.jpg" alt="Scanning produce" width="260">
+  <img src="docs/images/agriscout_watering.jpg" alt="Automatic watering: a capacitive soil sensor in a potted plant while the pump in a bowl waters the soil" width="260">
 </p>
 
-> **Demo video:** [add your YouTube or Google Drive link here]
+## Recognition
+
+- **1st Prize, UNILUS Tech Expo & Innovation Challenge 2026** (School of Technology & Engineering, University of Lusaka)
+- Entered the **Zamtel–ZRA Innovation Challenge 2026** (Smart & Sustainable Zambia theme)
 
 ---
 
@@ -20,9 +25,14 @@ Agriculture supports the livelihoods of more than 70% of Zambians, yet most smal
 - **find spoiled tomatoes and peppers only at the market**, when the buyer marks the price down;
 - **water by guesswork**, wasting water, fuel and labour, or losing crops in dry spells like the 2024 drought.
 
-Imported precision-farming tools are expensive and usually need internet. AgriScout.Zm is built from low-cost parts and works **completely offline**.
+Imported precision-farming tools usually need internet. AgriScout.Zm is built from low-cost parts and works **completely offline**.
 
 ## What it does
+
+- **Scout:** drives along the crop row by itself.
+- **Detect:** camera and AI tell fresh from spoiled tomatoes and peppers, or say "Not sure".
+- **Water:** soil sensor plus pump, short bursts that stop when the soil is wet.
+- **Speak:** results in English, Nyanja or Bemba; runs fully offline.
 
 | Feature | Description |
 |---|---|
@@ -33,7 +43,10 @@ Imported precision-farming tools are expensive and usually need internet. AgriSc
 | **Alerts on the robot** | Red light and three beeps when spoiled produce is found |
 | **Climate sensing** | Temperature and humidity (DHT11) |
 | **Soil moisture & auto-watering** | An Arduino reads soil moisture and runs a pump in short, safe bursts only when the soil is dry |
+| **Three languages** | English, Nyanja or Bemba in the desktop app and result card; the phone page shows the soil status in the chosen language |
 | **Offline** | Robot, laptop and phone talk over local Wi-Fi — no internet or mobile data needed |
+
+**Languages note:** Nyanja and Bemba text are machine-translated drafts awaiting native-speaker review. Corrections are welcome.
 
 ## How it works
 
@@ -46,19 +59,21 @@ Imported precision-farming tools are expensive and usually need internet. AgriSc
 3. **Diagnose** — a MobileNetV2 image model (trained by our team) classifies the photo and reports its confidence.
 4. **Act** — the app shows the result and advice, the robot signals spoiled produce, and the Arduino waters dry soil.
 
-## Results
+## Results (AI model v7)
 
 | | |
 |---|---|
-| **Model** | MobileNetV2 (transfer learning, PyTorch), exported to ONNX for fast offline inference |
+| **Model** | MobileNetV2 (transfer learning, PyTorch), exported to ONNX and run offline with OpenCV |
 | **Classes** | background (no produce), pepper fresh, pepper spoiled, tomato fresh, tomato spoiled |
-| **Dataset** | ~9,000 photos collected and labelled by our team |
-| **Accuracy** | **98.9%** on a held-out test set of 522 photos the model never saw during training |
-| **Iterations** | Six model versions trained and compared; weak classes found with confusion matrices and fixed with targeted new photos |
+| **Dataset** | about 11,165 photos taken and labelled by our team, including about 2,000 outdoor photos |
+| **Indoor accuracy** | **98.7% (515/522)** on a held-out test set the model never saw during training |
+| **Outdoor accuracy** | **89% (134/150)** on a separate outdoor test set |
+| **Iterations** | Seven model versions trained and compared; weak classes found with confusion matrices and fixed with targeted new photos |
 
+The model file in this repo is v6 (98.9% on the same indoor test set). **v7 weights are not published.**
 See [docs/RESULTS.md](docs/RESULTS.md) for details.
 
-**Limitations (honestly stated):** all testing so far has been indoors with tomatoes and peppers under a lamp and backdrop. The robot has not yet been trialled on a working farm, and it is not yet weatherproof. A field pilot is our next step.
+**Limitations (honestly stated):** tested indoors and on a garden lawn, not yet on a working farm; two crops only (tomatoes and peppers). The robot is not yet weatherproof. A field pilot is our next step.
 
 ## Hardware
 
@@ -68,7 +83,7 @@ See [docs/RESULTS.md](docs/RESULTS.md) for details.
 | Raspberry Pi 3B | Robot computer: camera, motors, sensors and web server |
 | 2-DOF pan-tilt camera | Live video and produce photos |
 | DHT11 sensor | Temperature and humidity |
-| Arduino Uno + soil-moisture sensor + relay + 5 V pump | Soil reading and automatic watering (pump on its own battery box) |
+| Arduino Uno + capacitive soil-moisture sensor (HW-390) + relay + 5 V pump | Soil reading and automatic watering (relay and pump on a separate battery) |
 | Laptop (Windows) | Runs the AI model and the desktop app |
 
 ## Software
@@ -77,16 +92,17 @@ See [docs/RESULTS.md](docs/RESULTS.md) for details.
 - **Desktop app (Windows, Python):** PySide6 GUI, live video, scan results, soil and climate readings
 - **AI:** PyTorch training in Google Colab → ONNX model → offline inference on the laptop
 - **Arduino (C++):** soil reading and pump control with safety limits
+- **Languages:** English, Nyanja and Bemba text in `data/translations.json`
 
 ## Repository structure
-
-> Adjust this list to match your folders before publishing.
 
 ```
 robot/      Robot server and hardware code (runs on the Raspberry Pi)
 desktop/    Desktop app (PySide6) and robot API client
-scout/      Photo capture, dataset zipping and model evaluation tools
-arduino/    Arduino sketches for soil reading and automatic watering
+scout/      AI classifier, result card, translations, photo capture and model evaluation tools
+arduino/    Arduino sketches for soil reading, calibration and automatic watering
+data/       Seed data and translations (English, Nyanja, Bemba)
+tools/      Helper scripts (translation export/import, app icons)
 models/     Trained ONNX model and labels
 docs/       Images, results and documentation
 tests/      Automated tests
@@ -113,6 +129,8 @@ Copy the `robot/` code to the Pi and start the robot server (it runs automatical
 
 Open `arduino/agriscout_soil/agriscout_soil.ino` in the Arduino IDE, upload it to the Uno, then plug the Uno into the Pi by USB.
 
+The thresholds in the sketch were calibrated for a capacitive soil sensor v2.0 (HW-390). With any other sensor, run `arduino/soil_calibrate/soil_calibrate.ino` first and fill in your own readings.
+
 Wiring: relay `IN → D7`, soil sensor `AO → A0`; relay and sensor power from the Uno's **5V** and **GND** (shared through a breadboard row). The pump is powered **only** from its own battery box through the relay's COM/NO contacts — never from the Uno or the Pi.
 
 ### 4. Train your own model (optional)
@@ -130,21 +148,21 @@ Wiring: relay `IN → D7`, soil sensor `AO → A0`; relay and sensor power from 
 
 ## Safety features (watering)
 
-- The pump never runs for more than **3 seconds** at a time.
-- It waits for water to soak in before checking again.
-- It does **not** pump if the sensor is out of the soil (reading close to air).
-- It **locks out** after three dry readings in a row (for example, an empty tank).
+- Each pump burst runs for at most **8 seconds** and stops early as soon as the soil reads wet.
+- The soil must read dry for 10 seconds in a row before a burst starts.
+- After each burst it waits **30 seconds** for the water to soak in before checking again.
+- It does **not** pump if the sensor is out of the soil (reading close to air) or the wiring looks faulty.
+- It **locks out** after four bursts in a row that did not wet the soil (for example, an empty tank).
 - The pump has a separate power supply from the electronics.
 
 ## Roadmap
 
-- [ ] Weatherproof field version (sealed electronics, protected camera, solar-assisted battery)
-- [ ] On-robot AI with a Raspberry Pi 5
+- [ ] Field pilot with farmer co-operatives
+- [ ] Version 2: a narrower robot sized for ~1 m farm rows, weatherproof and solar-charged, with AI on the robot itself (Raspberry Pi 5)
 - [ ] Leaf-disease and pest detection on growing plants
 - [ ] Soil-probe arm to map moisture across the whole field
 - [ ] Smart zone irrigation (Wi-Fi boards, long-life capacitive sensors, valves)
 - [ ] SMS alerts in Nyanja, Bemba and Tonga
-- [ ] Field pilot with farmer co-operatives near Lusaka
 
 ## Team
 
@@ -166,4 +184,3 @@ Copyright © 2026 the AgriScout.Zm team. **All rights reserved.** You are welcom
 Sangulukani Musukwa — [github.com/Sangu3142](https://github.com/Sangu3142) — sangulukanimusukwa367@gmail.com
 
 We'd love to hear from farmers, co-operatives, partners and investors interested in a field pilot.
-
